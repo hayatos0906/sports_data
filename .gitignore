@@ -1,0 +1,15 @@
+# 仮想環境
+venv/
+
+# Pythonのキャッシュ
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Macのシステムファイル
+.DS_Store
+
+# 大容量のデータファイル（CSVなど）
+data/
+sample-data-master/
+*.csv
