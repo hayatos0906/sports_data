@@ -1,32 +1,41 @@
-from pandas import DataFrame
-
 import Metrica_IO as mio
 import Metrica_Viz as mviz
 import matplotlib.pyplot as plt
 
-# データの場所と試合IDを指定
+# 1. データの準備
 DATADIR = './data/'
 game_id = 2
 
-# データの読み込み
-tracking_home: DataFrame = mio.tracking_data(DATADIR, game_id, 'Home')
+tracking_home = mio.tracking_data(DATADIR, game_id, 'Home')
 tracking_away = mio.tracking_data(DATADIR, game_id, 'Away')
 
-# 【ここを追加！】座標を割合(0~1)から実寸(メートル)に変換する
 tracking_home = mio.to_metric_coordinates(tracking_home)
 tracking_away = mio.to_metric_coordinates(tracking_away)
 
-# ピッチの描画
+# 2. キャンバスとピッチの用意
+plt.ion() 
 fig, ax = mviz.plot_pitch()
 
-# 【ここを追加！】データフレームのカラム名を確認する
-print(tracking_home.columns.tolist())
-print(tracking_away.columns.tolist())
+# ピッチを描いた時点の「白線の数」を記憶
+pitch_lines_count = len(ax.lines)
 
-# 1フレーム目ではなく、キックオフ(51フレーム目)を描画する
-mviz.plot_frame(tracking_home.loc[51], tracking_away.loc[51], figax=(fig,ax))
-# 【ここを追加！】ホームチームの「背番号10番」の選手が、
-# キックオフから1分間（51〜4551フレーム）走った軌跡を黒い点で描く
-ax.plot(tracking_away['ball_x'].loc[51:4551], tracking_away['ball_y'].loc[51:4551], 'k.', markersize=2)
+# 3. パラパラ漫画のループ
+for frame in range(51, 151):
+    # ① 選手とボールをピッチの上にプロットする
+    mviz.plot_frame(tracking_home.loc[frame], tracking_away.loc[frame], figax=(fig,ax))
+    
+    # 【ここが修正ポイント！】
+    # Macの描画サボりを防ぎ、強制的に今の状態を画面に塗らせる
+    fig.canvas.draw()
+    fig.canvas.flush_events()
+    
+    # ② 0.04秒だけ画面をキープして見せる
+    plt.pause(0.04)
+    
+    # ③ 次のコマを描く前に、今のコマの選手とボール（増えた分の線）だけを消す
+    while len(ax.lines) > pitch_lines_count:
+        ax.lines[-1].remove()
 
+# ループが終わったら画面が閉じないようにキープ
+plt.ioff()
 plt.show()
